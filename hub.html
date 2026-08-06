@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>influai · hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Karla:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#26301F;
+  --ink-soft:#4E5945;
+  --sage:#7B8B6F;
+  --sage-deep:#42523A;
+  --terra:#C06A4A;
+  --terra-soft:#E8CDBF;
+  --bone:#EFEBDF;
+  --card:#FBF9F2;
+  --line:#D9D3C2;
+  --ok:#5E7A4E;
+  --r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{font-size:16px}
+body{
+  font-family:'Karla',system-ui,sans-serif;
+  background:var(--bone);
+  color:var(--ink);
+  min-height:100vh;
+  padding-bottom:calc(76px + env(safe-area-inset-bottom));
+}
+h1,h2,h3{font-family:'Fraunces',Georgia,serif;font-weight:650;letter-spacing:-.01em}
+
+/* ---------- header ---------- */
+header{
+  padding:20px 18px 14px;
+  display:flex;align-items:baseline;justify-content:space-between;
+}
+header h1{font-size:1.5rem}
+header h1 em{font-style:normal;color:var(--terra)}
+.daychip{
+  font-size:.8rem;font-weight:700;color:var(--card);
+  background:var(--sage-deep);border-radius:999px;padding:5px 12px;
+}
+
+/* ---------- day strip (signature) ---------- */
+.strip{padding:0 18px 6px}
+.strip .dots{display:flex;gap:0;justify-content:space-between;align-items:flex-end}
+.dot{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;
+  cursor:default;
+}
+.dot i{
+  display:block;width:7px;height:7px;border-radius:50%;
+  background:var(--line);transition:.2s;
+}
+.dot.past i{background:var(--sage)}
+.dot.today i{width:11px;height:11px;background:var(--terra);box-shadow:0 0 0 3px var(--terra-soft)}
+.dot span{font-size:.55rem;color:var(--ink-soft);opacity:0;height:10px}
+.dot.today span,.dot.mark span{opacity:1}
+.striplabel{display:flex;justify-content:space-between;font-size:.65rem;color:var(--ink-soft);margin-top:2px}
+
+/* ---------- layout ---------- */
+main{padding:8px 14px 20px;display:flex;flex-direction:column;gap:14px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:16px;
+}
+.card h2{font-size:1.05rem;margin-bottom:10px}
+.card h2 small{font-family:'Karla';font-weight:500;font-size:.72rem;color:var(--ink-soft);margin-left:6px}
+.muted{color:var(--ink-soft);font-size:.82rem;line-height:1.45}
+
+/* ---------- progress ---------- */
+.bigprog{display:flex;align-items:center;gap:16px}
+.ring{position:relative;width:84px;height:84px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring .val{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-family:'Fraunces';font-weight:650;font-size:1.15rem;
+}
+.pbar{height:7px;background:var(--bone);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.pbar i{display:block;height:100%;background:var(--sage);border-radius:99px;transition:width .3s}
+.phaseline{display:flex;align-items:center;gap:10px;margin-top:9px}
+.phaseline .nm{font-size:.78rem;width:118px;flex:none;color:var(--ink-soft);font-weight:500}
+.phaseline .pbar{flex:1}
+.phaseline .pc{font-size:.7rem;width:34px;text-align:right;color:var(--ink-soft)}
+
+/* ---------- today ---------- */
+.todo{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.todo .t{
+  display:flex;gap:10px;align-items:flex-start;font-size:.88rem;line-height:1.35;
+  background:var(--bone);border-radius:10px;padding:10px 12px;
+}
+.todo .t b{color:var(--terra);font-family:'Fraunces';font-weight:650;flex:none}
+
+/* ---------- checkbox tasks ---------- */
+.phase{border:1px solid var(--line);border-radius:var(--r);background:var(--card);overflow:hidden}
+.phase>button{
+  width:100%;display:flex;align-items:center;gap:10px;padding:14px 14px;
+  background:none;border:0;font:inherit;text-align:left;cursor:pointer;
+}
+.phase .ph-title{flex:1}
+.phase .ph-title b{font-family:'Fraunces';font-weight:650;font-size:.98rem;display:block}
+.phase .ph-title span{font-size:.72rem;color:var(--ink-soft)}
+.phase .count{
+  font-size:.72rem;font-weight:700;color:var(--sage-deep);
+  background:var(--bone);border:1px solid var(--line);border-radius:999px;padding:3px 9px;flex:none;
+}
+.phase .count.done{background:var(--sage-deep);color:var(--card);border-color:var(--sage-deep)}
+.phase .chev{flex:none;transition:.2s;color:var(--ink-soft)}
+.phase.open .chev{transform:rotate(180deg)}
+.tasks{display:none;border-top:1px solid var(--line)}
+.phase.open .tasks{display:block}
+label.task{
+  display:flex;gap:12px;align-items:flex-start;padding:12px 14px;cursor:pointer;
+  border-bottom:1px solid var(--bone);font-size:.9rem;line-height:1.4;
+}
+label.task:last-child{border-bottom:0}
+label.task input{display:none}
+.box{
+  flex:none;width:21px;height:21px;border-radius:7px;border:2px solid var(--sage);
+  display:flex;align-items:center;justify-content:center;margin-top:1px;transition:.15s;
+  color:transparent;background:var(--card);
+}
+label.task input:checked + .box{background:var(--sage-deep);border-color:var(--sage-deep);color:var(--card)}
+label.task input:checked ~ .txt{color:var(--ink-soft);text-decoration:line-through;text-decoration-color:var(--line)}
+.txt em{font-style:normal;color:var(--terra);font-weight:700}
+
+/* ---------- reels ---------- */
+.reel{border:1px solid var(--line);border-radius:var(--r);background:var(--card);overflow:hidden}
+.reel>button{width:100%;display:flex;gap:10px;align-items:center;padding:13px 14px;background:none;border:0;font:inherit;text-align:left;cursor:pointer}
+.reel .rt{flex:1}
+.reel .rt b{font-size:.92rem;display:block}
+.reel .rt span{font-size:.72rem;color:var(--ink-soft)}
+.reel .steps{display:none;border-top:1px solid var(--line)}
+.reel.open .steps{display:block}
+.reel .del{
+  margin:10px 14px 14px;background:none;border:1px solid var(--line);border-radius:9px;
+  color:var(--ink-soft);font:inherit;font-size:.75rem;padding:6px 12px;cursor:pointer;
+}
+.addrow{display:flex;gap:8px}
+.addrow input{
+  flex:1;font:inherit;font-size:.9rem;padding:11px 13px;border:1px solid var(--line);
+  border-radius:11px;background:var(--card);color:var(--ink);min-width:0;
+}
+.addrow input:focus{outline:2px solid var(--sage);outline-offset:1px}
+.btn{
+  font:inherit;font-weight:700;font-size:.88rem;border:0;border-radius:11px;
+  background:var(--sage-deep);color:var(--card);padding:11px 16px;cursor:pointer;flex:none;
+}
+.btn.terra{background:var(--terra)}
+
+/* ---------- metrics ---------- */
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.mgrid input{
+  font:inherit;font-size:.9rem;padding:10px 12px;border:1px solid var(--line);
+  border-radius:11px;background:var(--card);color:var(--ink);width:100%;
+}
+.mgrid input:focus{outline:2px solid var(--sage);outline-offset:1px}
+.mgrid .full{grid-column:1/-1}
+.mrow{
+  display:flex;justify-content:space-between;gap:10px;padding:10px 2px;
+  border-bottom:1px solid var(--bone);font-size:.85rem;align-items:center;
+}
+.mrow .d{font-weight:700;flex:none}
+.mrow .v{color:var(--ink-soft);flex:1}
+.mrow button{background:none;border:0;color:var(--terra);font-size:1rem;cursor:pointer;padding:4px}
+.msum{display:flex;gap:8px;margin-top:10px}
+.msum .s{
+  flex:1;background:var(--bone);border-radius:11px;padding:10px;text-align:center;
+}
+.msum .s b{font-family:'Fraunces';font-size:1.05rem;display:block}
+.msum .s span{font-size:.65rem;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.05em}
+
+/* ---------- compliance ---------- */
+.comp{display:flex;flex-direction:column;gap:7px;font-size:.85rem;line-height:1.4}
+.comp .c{display:flex;gap:9px;align-items:flex-start}
+.comp .c i{flex:none;color:var(--terra);font-style:normal;font-weight:700}
+
+/* ---------- date setter ---------- */
+.dater{display:flex;gap:8px;align-items:center;margin-top:10px}
+.dater input{font:inherit;font-size:.85rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+
+/* ---------- tab bar ---------- */
+nav{
+  position:fixed;left:0;right:0;bottom:0;z-index:10;
+  background:var(--card);border-top:1px solid var(--line);
+  display:flex;padding-bottom:env(safe-area-inset-bottom);
+}
+nav button{
+  flex:1;background:none;border:0;font:inherit;font-size:.72rem;font-weight:700;
+  color:var(--ink-soft);padding:10px 0 12px;cursor:pointer;display:flex;flex-direction:column;gap:3px;align-items:center;
+}
+nav button svg{width:22px;height:22px}
+nav button.on{color:var(--sage-deep)}
+nav button.on svg{color:var(--terra)}
+.view{display:none}
+.view.on{display:flex;flex-direction:column;gap:14px}
+.savestate{font-size:.68rem;color:var(--ink-soft);text-align:center;padding-top:4px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>influai <em>·</em> hub</h1>
+  <div class="daychip" id="daychip">Den —</div>
+</header>
+
+<div class="strip">
+  <div class="dots" id="dots"></div>
+  <div class="striplabel"><span>start</span><span>den 21 · vyhodnocení</span></div>
+</div>
+
+<main>
+
+<!-- ============ PŘEHLED ============ -->
+<section class="view on" id="v-prehled">
+
+  <div class="card">
+    <div class="bigprog">
+      <div class="ring">
+        <svg width="84" height="84" viewBox="0 0 84 84">
+          <circle cx="42" cy="42" r="36" fill="none" stroke="var(--bone)" stroke-width="8"/>
+          <circle id="ringfg" cx="42" cy="42" r="36" fill="none" stroke="var(--terra)" stroke-width="8"
+                  stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2"/>
+        </svg>
+        <div class="val" id="ringval">0 %</div>
+      </div>
+      <div style="flex:1">
+        <h2 style="margin-bottom:2px">Celkový postup</h2>
+        <p class="muted" id="progtext">Odškrtávej úkoly ve Fázích a v Reelech.</p>
+      </div>
+    </div>
+    <div id="phaselines" style="margin-top:6px"></div>
+  </div>
+
+  <div class="card">
+    <h2>Dnes na řadě</h2>
+    <div class="todo" id="todaylist"></div>
+    <div class="dater">
+      <span class="muted">Datum startu (den 0):</span>
+      <input type="date" id="startdate">
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Před každým publikováním</h2>
+    <div class="comp">
+      <div class="c"><i>①</i><span><b>AI label ON</b> — IG (Advanced settings), TikTok (AI-generated toggle), YT (synthetic content → Yes). Bez výjimky.</span></div>
+      <div class="c"><i>②</i><span>Hudba jen z <b>nativní knihovny</b> dané sítě — nikdy vypálená do exportu.</span></div>
+      <div class="c"><i>③</i><span>Export 9:16, 1080p, <b>bez watermarku</b> (žádný TikTok watermark na IG/YT).</span></div>
+      <div class="c"><i>④</i><span>Žádné léčebné sliby ani vymyšlená „reálná čísla" — tvrzení držet obecná a poctivá.</span></div>
+      <div class="c"><i>⑤</i><span>Hook čitelný bez zvuku, text nahoře, payoff na konci.</span></div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ============ FÁZE ============ -->
+<section class="view" id="v-faze">
+  <p class="muted" style="padding:0 4px">7 fází podle PLAN.md. Klepni na fázi, odškrtávej hotové. Vše se ukládá samo.</p>
+  <div id="phases" style="display:flex;flex-direction:column;gap:10px"></div>
+</section>
+
+<!-- ============ REELY ============ -->
+<section class="view" id="v-reely">
+  <div class="card">
+    <h2>Nový reel <small>pipeline se 7 kroky se přidá sám</small></h2>
+    <div class="addrow">
+      <input id="reelname" placeholder="Např. REEL 1 — transformace" maxlength="60">
+      <button class="btn terra" id="addreel">Přidat</button>
+    </div>
+  </div>
+  <div id="reels" style="display:flex;flex-direction:column;gap:10px"></div>
+  <p class="muted" style="padding:0 6px" id="reelhint"></p>
+</section>
+
+<!-- ============ METRIKY ============ -->
+<section class="view" id="v-metriky">
+  <div class="card">
+    <h2>Zapsat den</h2>
+    <div class="mgrid">
+      <input type="date" id="m-date" class="full">
+      <input type="number" id="m-views" placeholder="Views celkem" min="0">
+      <input type="number" id="m-foll" placeholder="Followeři celkem" min="0">
+      <input type="number" id="m-sales" placeholder="Prodeje ($)" min="0" step="0.01">
+      <input type="text" id="m-note" placeholder="Poznámka (co fungovalo)">
+    </div>
+    <button class="btn" id="addmetric" style="width:100%">Uložit záznam</button>
+    <div class="msum">
+      <div class="s"><b id="s-views">0</b><span>views</span></div>
+      <div class="s"><b id="s-foll">0</b><span>followeři</span></div>
+      <div class="s"><b id="s-sales">$0</b><span>tržby</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Historie</h2>
+    <div id="metriclist"><p class="muted">Zatím žádné záznamy. Cíl dne 21: 3–5M views · 10k+ followerů · první prodej.</p></div>
+  </div>
+</section>
+
+<div class="savestate" id="savestate"></div>
+</main>
+
+<nav>
+  <button data-v="prehled" class="on">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>
+    Přehled</button>
+  <button data-v="faze">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 6h11M9 12h11M9 18h11M4.5 6l1 1 2-2M4.5 12l1 1 2-2M4.5 18l1 1 2-2"/></svg>
+    Fáze</button>
+  <button data-v="reely">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path stroke-linecap="round" d="M4 8h16M9 3v5M15 3v5M10.5 13.5l4 2.25-4 2.25z"/></svg>
+    Reely</button>
+  <button data-v="metriky">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 20V10M10 20V4M16 20v-7M20 20H3"/></svg>
+    Metriky</button>
+</nav>
+
+<script>
+/* ================== DATA ================== */
+const PHASES=[
+ {id:'p0',name:'0 · Základ',days:'den 0',tasks:[
+   ['email','Nový čistý e-mail jen pro projekt (stejný na všechny sítě)'],
+   ['higgs','Higgsfield Plus předplatné ($49/měs)'],
+   ['name','Vybrat jméno postavy + ověřit volný handle na IG/TikTok/YT (namecheckr)'],
+   ['startdate','Nastavit datum startu tady v hubu (Přehled)'],
+ ]},
+ {id:'p1',name:'1 · Nika + výzkum',days:'den 0–1',tasks:[
+   ['niche','Nika zamčená: glow-up 40+ / comeback žena 46'],
+   ['refs','Rozebrat 5–10 rostoucích referenčních účtů (formáty, hooky, frekvence)'],
+   ['trends','Google Trends — potvrdit stabilní poptávku (glow up over 40, menopause weight loss…)'],
+ ]},
+ {id:'p2',name:'2 · Postava',days:'den 1–2',tasks:[
+   ['master','Master profilovka (prompt 4.1, Nano Banana Pro, batch 4) → vybrat 1 kanonickou'],
+   ['ba','BEFORE (4.2) + AFTER (4.3) vyrenderované a schválené'],
+   ['ref','Zapnout generování s referencí master obrázku <em>(pojistka proti driftu tváře)</em>'],
+   ['test','Test konzistence: scény 4.4 + 4.5 + 1 vlastní — stejná tvář na všech?'],
+   ['bio','Finalizovat bio (A/B) — <em>bez „real results" a konkrétních kg</em>'],
+ ]},
+ {id:'p3',name:'3 · Účty + warm-up',days:'den 2–5',tasks:[
+   ['ig','Instagram: registrace v appce, Creator účet, profil kompletní (foto, jméno s keywords, bio bez linku)'],
+   ['tt','TikTok: registrace, Creator účet, krátké bio (≤80 znaků)'],
+   ['yt','YouTube: kanál, keyword-rich popis, profilovka'],
+   ['w1','Warm-up den 1 — scroll, lajky, 5–10 follow v nice (každá síť 10–15 min)'],
+   ['w2','Warm-up den 2 — totéž, občas komentář'],
+   ['w3','Warm-up den 3 — totéž; profil vypadá živě'],
+   ['ail','Najít, kde se zapíná AI label na všech 3 sítích (ať to při 1. postu nehledáš)'],
+ ]},
+ {id:'p4',name:'4 · Obsah v1',days:'den 4–8',tasks:[
+   ['veo','Veo 3.1: klip BEFORE (5.1) + AFTER (5.2), 1080p, 9:16, 8 s'],
+   ['r1','REEL 1 — transformace: sestříhat a publikovat na 3 sítě <em>(AI label!)</em>'],
+   ['r25','Reely 2–5 publikovány (scénáře v CONTENT.md)'],
+   ['r610','Reely 6–10 publikovány'],
+   ['ana','Den 5–7: analýza — payoff graf, podíl non-followerů → double down na vítězný formát'],
+ ]},
+ {id:'p5',name:'5 · Produkt',days:'den 7–10',tasks:[
+   ['strukt','Struktura 60denního programu (týdny, checklisty, trackery)'],
+   ['obsah','Napsat kompletní obsah PDF (s Claude) — reálně užitečný, vědecké reference'],
+   ['disc','Do PDF: zdravotní disclaimer + poznámka o AI postavě'],
+   ['design','Design PDF (earthy/luxury tón, Canva)'],
+   ['shop','Gumroad/Selfany účet + produkt nahraný za $9'],
+   ['copy','Sales copy landing page (nadpis na bolest, bullety, CTA)'],
+ ]},
+ {id:'p6',name:'6 · Funnel',days:'den 8–12',tasks:[
+   ['linkig','Link do bia na IG + do popisu YT <em>(až po 7+ dnech warm-upu)</em>'],
+   ['linktt','TikTok: Linktree do 1. komentáře / „link in my IG bio" (do 1000 followerů)'],
+   ['mc','ManyChat: napojit IG, flow „RESET" → auto-DM s odkazem, otestovat na sobě'],
+   ['cta','CTA do captionů všech nových reelů'],
+ ]},
+ {id:'p7',name:'7 · Škálování',days:'den 6–21',tasks:[
+   ['rytmus','Držet rytmus 1–2 reely/den (trackuj v záložce Reely)'],
+   ['recyk','Recyklovat hooky z CONTENT.md části A na nové klipy'],
+   ['tyden','Týdenní vyhodnocení metrik (záložka Metriky)'],
+   ['final','Den 21: vyhodnocení — views, followeři, tržby vs. cíl'],
+ ]},
+];
+
+const REEL_STEPS=[
+ ['rend','Vyrenderovat klipy (Higgsfield / Veo)'],
+ ['cut','CapCut: 9:16 · střih na beat · hook 0–2 s · payoff na konec'],
+ ['exp','Export: 1080p MP4 · bez hudby · bez watermarku'],
+ ['ig','IG: nahrát · trending audio z knihovny · caption + hashtagy · <em>AI label ON</em>'],
+ ['tt','TikTok: nahrát · TikTok sound · kratší popis · <em>AI toggle ON</em>'],
+ ['yt','YT Shorts: nahrát · YT audio · keyword titulek + #Shorts · <em>AI disclosure ON</em>'],
+ ['perf','Zapsat výkon do Metrik (views, payoff graf)'],
+];
+
+const DEFAULT_STATE={
+  tasks:{'p1:niche':true},
+  startDate:null,
+  reels:[],
+  metrics:[],
+};
+
+/* ================== STORAGE ================== */
+const KEY='influai-hub-v1';
+const hasCloud=typeof window.storage!=='undefined'&&window.storage&&typeof window.storage.get==='function';
+async function loadState(){
+  if(hasCloud){
+    try{const r=await window.storage.get(KEY);if(r&&r.value)return JSON.parse(r.value);}catch(e){/* key missing */}
+    return null;
+  }
+  try{const v=localStorage.getItem(KEY);return v?JSON.parse(v):null;}catch(e){return null;}
+}
+let saveTimer=null;
+function save(){
+  document.getElementById('savestate').textContent='Ukládám…';
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(async()=>{
+    const json=JSON.stringify(S);
+    let ok=true;
+    if(hasCloud){
+      try{await window.storage.set(KEY,json);}catch(e){ok=false;}
+    }else{
+      try{localStorage.setItem(KEY,json);}catch(e){ok=false;}
+    }
+    document.getElementById('savestate').textContent=ok
+      ?('Uloženo · '+(hasCloud?'Claude storage':'toto zařízení'))
+      :'Uložení se nepovedlo — zkus akci zopakovat.';
+  },400);
+}
+
+let S=structuredClone(DEFAULT_STATE);
+
+/* ================== HELPERS ================== */
+const $=s=>document.querySelector(s);
+const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function todayISO(){const d=new Date();return d.toISOString().slice(0,10);}
+function dayNumber(){
+  if(!S.startDate)return null;
+  const ms=new Date().setHours(0,0,0,0)-new Date(S.startDate+'T00:00:00').getTime();
+  return Math.floor(ms/86400000);
+}
+function fmtN(n){return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(1)+'k':String(n);}
+
+/* ================== RENDER: header/strip ================== */
+function renderHead(){
+  const d=dayNumber();
+  $('#daychip').textContent=d===null?'Nastav start':(d<0?'Start za '+(-d)+' d':d>21?'Den '+d+' (po výzvě)':'Den '+d+' z 21');
+  const dots=$('#dots');dots.innerHTML='';
+  for(let i=0;i<=21;i++){
+    const el=document.createElement('div');
+    el.className='dot'+(d!==null&&i<d?' past':'')+(d===i?' today':'')+(i%7===0||i===21?' mark':'');
+    el.innerHTML='<i></i><span>'+i+'</span>';
+    dots.appendChild(el);
+  }
+}
+
+/* ================== RENDER: progress ================== */
+function phaseProgress(p){
+  const done=p.tasks.filter(t=>S.tasks[p.id+':'+t[0]]).length;
+  return[done,p.tasks.length];
+}
+function renderProgress(){
+  let done=0,total=0,html='';
+  PHASES.forEach(p=>{
+    const[d,t]=phaseProgress(p);done+=d;total+=t;
+    const pc=Math.round(d/t*100);
+    html+='<div class="phaseline"><span class="nm">'+p.name+'</span><span class="pbar"><i style="width:'+pc+'%"></i></span><span class="pc">'+pc+'%</span></div>';
+  });
+  S.reels.forEach(r=>{total+=REEL_STEPS.length;done+=Object.values(r.steps).filter(Boolean).length;});
+  $('#phaselines').innerHTML=html;
+  const pc=total?Math.round(done/total*100):0;
+  $('#ringval').textContent=pc+' %';
+  $('#ringfg').style.strokeDashoffset=226.2*(1-pc/100);
+  $('#progtext').textContent=done+' z '+total+' úkolů hotovo ('+PHASES.length+' fází'+(S.reels.length?' + '+S.reels.length+' reelů':'')+').';
+}
+
+/* ================== RENDER: today ================== */
+function currentPhaseIds(d){
+  if(d===null)return['p0'];
+  const map=[[0,0,['p0','p1']],[1,2,['p2']],[2,5,['p3']],[4,8,['p4']],[7,10,['p5']],[8,12,['p6']],[6,21,['p7']]];
+  const ids=[];
+  map.forEach(([a,b,ps])=>{if(d>=a&&d<=b)ps.forEach(x=>{if(!ids.includes(x))ids.push(x);});});
+  return ids.length?ids:['p7'];
+}
+function renderToday(){
+  const d=dayNumber();
+  const ids=currentPhaseIds(d);
+  const items=[];
+  ids.forEach(pid=>{
+    const p=PHASES.find(x=>x.id===pid);
+    p.tasks.forEach(t=>{
+      if(!S.tasks[p.id+':'+t[0]]&&items.length<4)items.push([p.name,t[1]]);
+    });
+  });
+  if(!items.length){
+    PHASES.forEach(p=>p.tasks.forEach(t=>{
+      if(!S.tasks[p.id+':'+t[0]]&&items.length<4)items.push([p.name,t[1]]);
+    }));
+  }
+  $('#todaylist').innerHTML=items.length
+    ?items.map(([ph,tx])=>'<div class="t"><b>→</b><span>'+tx+' <span class="muted">('+esc(ph)+')</span></span></div>').join('')
+    :'<div class="t"><b>✓</b><span>Všechno odškrtnuto. Přidej reely nebo zapiš metriky.</span></div>';
+}
+
+/* ================== RENDER: phases ================== */
+function renderPhases(){
+  const wrap=$('#phases');wrap.innerHTML='';
+  PHASES.forEach(p=>{
+    const[d,t]=phaseProgress(p);
+    const el=document.createElement('div');
+    el.className='phase'+(d<t&&d>0?' open':'');
+    el.innerHTML='<button type="button"><span class="ph-title"><b>'+p.name+'</b><span>'+p.days+'</span></span>'
+      +'<span class="count'+(d===t?' done':'')+'">'+d+'/'+t+'</span>'
+      +'<svg class="chev" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 9l6 6 6-6"/></svg></button>'
+      +'<div class="tasks">'+p.tasks.map(tk=>{
+        const k=p.id+':'+tk[0];
+        return '<label class="task"><input type="checkbox" data-k="'+k+'" '+(S.tasks[k]?'checked':'')+'>'
+          +'<span class="box"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l5 5L20 6"/></svg></span>'
+          +'<span class="txt">'+tk[1]+'</span></label>';
+      }).join('')+'</div>';
+    el.querySelector('button').addEventListener('click',()=>el.classList.toggle('open'));
+    el.querySelectorAll('input[type=checkbox]').forEach(cb=>{
+      cb.addEventListener('change',()=>{
+        S.tasks[cb.dataset.k]=cb.checked;
+        if(!cb.checked)delete S.tasks[cb.dataset.k];
+        save();renderProgress();renderToday();
+        const[nd,nt]=phaseProgress(p);
+        const cnt=el.querySelector('.count');
+        cnt.textContent=nd+'/'+nt;cnt.classList.toggle('done',nd===nt);
+      });
+    });
+    wrap.appendChild(el);
+  });
+}
+
+/* ================== RENDER: reels ================== */
+function renderReels(){
+  const wrap=$('#reels');wrap.innerHTML='';
+  S.reels.forEach((r,idx)=>{
+    const done=Object.values(r.steps).filter(Boolean).length;
+    const el=document.createElement('div');
+    el.className='reel'+(r.open?' open':'');
+    el.innerHTML='<button type="button"><span class="rt"><b>'+esc(r.name)+'</b><span>'+done+'/'+REEL_STEPS.length+' kroků'+(done===REEL_STEPS.length?' · hotovo ✓':'')+'</span></span>'
+      +'<svg class="chev" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 9l6 6 6-6"/></svg></button>'
+      +'<div class="steps">'+REEL_STEPS.map(st=>{
+        return '<label class="task"><input type="checkbox" data-s="'+st[0]+'" '+(r.steps[st[0]]?'checked':'')+'>'
+          +'<span class="box"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l5 5L20 6"/></svg></span>'
+          +'<span class="txt">'+st[1]+'</span></label>';
+      }).join('')+'<button type="button" class="del">Smazat reel</button></div>';
+    el.querySelector(':scope>button').addEventListener('click',()=>{r.open=!r.open;el.classList.toggle('open');save();});
+    el.querySelectorAll('input[type=checkbox]').forEach(cb=>{
+      cb.addEventListener('change',()=>{
+        r.steps[cb.dataset.s]=cb.checked;
+        if(!cb.checked)delete r.steps[cb.dataset.s];
+        save();renderProgress();
+        const dn=Object.values(r.steps).filter(Boolean).length;
+        el.querySelector('.rt span').textContent=dn+'/'+REEL_STEPS.length+' kroků'+(dn===REEL_STEPS.length?' · hotovo ✓':'');
+      });
+    });
+    el.querySelector('.del').addEventListener('click',()=>{
+      if(confirm('Smazat „'+r.name+'"?')){S.reels.splice(idx,1);save();renderReels();renderProgress();}
+    });
+    wrap.appendChild(el);
+  });
+  const finished=S.reels.filter(r=>Object.values(r.steps).filter(Boolean).length===REEL_STEPS.length).length;
+  $('#reelhint').textContent=S.reels.length
+    ?('Publikováno '+finished+' z '+S.reels.length+' reelů. Cíl škálování: 1–2 denně.')
+    :'Začni klasikou: „REEL 1 — transformace" (scénář v CONTENT.md).';
+}
+
+/* ================== RENDER: metrics ================== */
+function renderMetrics(){
+  const list=$('#metriclist');
+  if(!S.metrics.length){
+    list.innerHTML='<p class="muted">Zatím žádné záznamy. Cíl dne 21: 3–5M views · 10k+ followerů · první prodej.</p>';
+  }else{
+    list.innerHTML=S.metrics.map((m,i)=>
+      '<div class="mrow"><span class="d">'+esc(m.date)+'</span>'
+      +'<span class="v">'+fmtN(m.views||0)+' views · '+fmtN(m.foll||0)+' foll · $'+(m.sales||0)+(m.note?' · '+esc(m.note):'')+'</span>'
+      +'<button data-i="'+i+'" aria-label="Smazat">✕</button></div>'
+    ).join('');
+    list.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+      S.metrics.splice(+b.dataset.i,1);save();renderMetrics();
+    }));
+  }
+  const last=S.metrics[0]||{};
+  $('#s-views').textContent=fmtN(last.views||0);
+  $('#s-foll').textContent=fmtN(last.foll||0);
+  $('#s-sales').textContent='$'+S.metrics.reduce((a,m)=>a+(+m.sales||0),0).toFixed(0);
+}
+
+/* ================== EVENTS ================== */
+document.querySelectorAll('nav button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+    document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    $('#v-'+b.dataset.v).classList.add('on');
+    window.scrollTo({top:0});
+  });
+});
+
+$('#startdate').addEventListener('change',e=>{
+  S.startDate=e.target.value||null;save();renderHead();renderToday();
+});
+
+$('#addreel').addEventListener('click',()=>{
+  const inp=$('#reelname');const name=inp.value.trim();
+  if(!name)return inp.focus();
+  S.reels.unshift({name,steps:{},open:true});
+  inp.value='';save();renderReels();renderProgress();
+});
+$('#reelname').addEventListener('keydown',e=>{if(e.key==='Enter')$('#addreel').click();});
+
+$('#addmetric').addEventListener('click',()=>{
+  const date=$('#m-date').value||todayISO();
+  const views=+$('#m-views').value||0;
+  const foll=+$('#m-foll').value||0;
+  const sales=+$('#m-sales').value||0;
+  const note=$('#m-note').value.trim();
+  if(!views&&!foll&&!sales&&!note)return;
+  S.metrics.unshift({date,views,foll,sales,note});
+  ['m-views','m-foll','m-sales','m-note'].forEach(id=>$('#'+id).value='');
+  save();renderMetrics();
+});
+
+/* ================== INIT ================== */
+(async function init(){
+  $('#m-date').value=todayISO();
+  const loaded=await loadState();
+  if(loaded)S={...structuredClone(DEFAULT_STATE),...loaded};
+  if(S.startDate)$('#startdate').value=S.startDate;
+  renderHead();renderProgress();renderToday();renderPhases();renderReels();renderMetrics();
+  $('#savestate').textContent=hasCloud?'Data se ukládají do Claude storage.':'Data se ukládají v tomto prohlížeči.';
+})();
+</script>
+</body>
+</html>
